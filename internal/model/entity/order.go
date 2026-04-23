@@ -25,7 +25,11 @@ type Order struct {
 
 type OrderStatus int
 
-const ()
+const (
+	PENDING       OrderStatus = iota // 0: 等待成交
+	FULLY_FILLED                     // 1: 完全成交
+	PARTIAL_FILLED                   // 2: 部分成交
+)
 
 type Direction int
 
