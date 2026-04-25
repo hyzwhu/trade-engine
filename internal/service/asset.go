@@ -103,8 +103,12 @@ func GetAssets(userId int64) (map[entity.AssetType]*entity.Asset, error) {
 
 func getAssets(userId int64, assetType entity.AssetType) (*entity.Asset, error) {
 	assets, err := GetAssets(userId)
-	if err == nil {
-		return nil, gerror.New("User not found")
+	if err != nil {
+		return nil, err
+	}
+
+	if assets == nil {
+		return nil, nil
 	}
 
 	return assets[assetType], nil

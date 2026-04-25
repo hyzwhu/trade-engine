@@ -11,33 +11,41 @@ var (
 	SellBook                    = NewOrderBook(entity.SELL)
 	MarketPrice decimal.Decimal = decimal.Zero
 	SequenceId  int64
-
-	MatchDetailRecordList []entity.MatchDetailRecord
 )
 
-func init() {
-	MatchDetailRecordList = []entity.MatchDetailRecord{}
+type MatchResult struct {
+	TakeOrder             entity.Order
+	MatchDetailRecordList []entity.MatchDetailRecord
 }
 
-func ProcessOrder(sequenceId int64, order entity.Order) {
+func NewMatchResult(order entity.Order) *MatchResult {
+	return &MatchResult{
+		TakeOrder:             order,
+		MatchDetailRecordList: []entity.MatchDetailRecord{},
+	}
+}
+
+func ProcessOrder(sequenceId int64, order entity.Order) *MatchResult {
+	matchResult := NewMatchResult(order)
 	switch order.Direction {
 	case int(entity.BUY):
 		// 买单：对手盘是卖盘(SellBook)，未成交放入买盘(BuyBook)
-		processOrder(sequenceId, order, SellBook, BuyBook)
+		matchResult.processOrder(sequenceId, order, SellBook, BuyBook)
 
 	case int(entity.SELL):
 		// 卖单：对手盘是买盘(BuyBook)，未成交放入卖盘(SellBook)
-		processOrder(sequenceId, order, BuyBook, SellBook)
+		matchResult.processOrder(sequenceId, order, BuyBook, SellBook)
 
 	default:
 		panic("invalid direction")
 	}
+	return matchResult
 }
 
 // processOrder 撮合核心逻辑
 // makerBook: 对手盘订单簿（买单传卖盘，卖单传买盘）
 // anotherBook: taker 未完全成交后放入的订单簿（买单放买盘，卖单放卖盘）
-func processOrder(sequenceId int64, takerOrder entity.Order, makerBook, anotherBook *OrderBook) {
+func (v *MatchResult) processOrder(sequenceId int64, takerOrder entity.Order, makerBook, anotherBook *OrderBook) {
 	SequenceId = sequenceId
 	ts := takerOrder.CreatedAt
 
@@ -71,7 +79,7 @@ func processOrder(sequenceId int64, takerOrder entity.Order, makerBook, anotherB
 		matchedQty := decimal.Min(takerUnfilledQty, makerUnfilledQty)
 
 		// 记录成交明细
-		MatchDetailRecordList = append(MatchDetailRecordList, entity.MatchDetailRecord{
+		v.MatchDetailRecordList = append(v.MatchDetailRecordList, entity.MatchDetailRecord{
 			Price:      makerPrice,
 			Quantity:   matchedQty,
 			TakerOrder: takerOrder,
